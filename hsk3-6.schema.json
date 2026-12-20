@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 1,
+  "language": "zh-CN",
+  "translationLanguages": [
+    "ru",
+    "uz"
+  ],
+  "source": {
+    "name": "Zitou HSK Chinese–Uzbek–Russian",
+    "url": "https://huggingface.co/datasets/Maqsudjonpolatov/hsk-chinese-uzbek-russian",
+    "license": "CC BY 4.0",
+    "attribution": "Zitou (zitou.app)",
+    "standard": "HSK 2025",
+    "translationNote": "AI-assisted and community-reviewed; not official exam glosses."
+  },
+  "levels": {
+    "hsk1": {
+      "referenceWords": 294,
+      "lessons": 15,
+      "words": []
+    },
+    "hsk2": {
+      "referenceWords": 197,
+      "lessons": 15,
+      "words": []
+    },
+    "hsk3": {
+      "referenceWords": 487,
+      "lessons": 15,
+      "words": []
+    },
+    "hsk4": {
+      "referenceWords": 972,
+      "lessons": 15,
+      "words": []
+    },
+    "hsk5": {
+      "referenceWords": 1547,
+      "lessons": 15,
+      "words": []
+    },
+    "hsk6": {
+      "referenceWords": 1685,
+      "lessons": 15,
+      "words": []
+    }
+  },
+  "wordEntrySchema": {
+    "k": "hanzi|pinyin",
+    "h": "Chinese characters",
+    "p": "Pinyin with tone marks",
+    "ru": "Russian translation",
+    "uz": "Uzbek translation",
+    "l": {
+      "hsk1": [
+        1
+      ]
+    }
+  },
+  "validation": [
+    "Unique hanzi+pinyin key within each level",
+    "Non-empty hanzi, pinyin, Russian and Uzbek translation",
+    "Pinyin tone marks retained",
+    "Lesson index is an integer from 1 to 15",
+    "No fabricated or blank translations"
+  ]
+}

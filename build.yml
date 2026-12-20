@@ -1,0 +1,98 @@
+name: Build Aurora APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Set up Python 3
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Import bilingual HSK 1–6 vocabulary
+        run: python3 scripts/import_hsk_dataset.py
+      - name: Validate offline app and HSK data
+        run: node scripts/qa.js
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare offline web app
+        run: |
+          mkdir -p www assets
+          test -f www/index.html
+          cat > package.json <<'EOF'
+          {
+            "name": "aurora-chinese-learning",
+            "version": "27.0.0",
+            "private": true,
+            "description": "Offline Chinese learning app",
+            "scripts": { "build": "echo Offline HTML app is ready" }
+          }
+          EOF
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.aurora.chinese",
+            "appName": "Aurora",
+            "webDir": "www",
+            "bundledWebRuntime": false,
+            "server": { "androidScheme": "https" }
+          }
+          EOF
+      - name: Install pinned Capacitor 6 plugins
+        run: |
+          npm install --no-audit --no-fund --save-exact \
+            @capacitor/core@6.2.1 @capacitor/cli@6.2.1 \
+            @capacitor/android@6.2.1 @capacitor/assets@3.0.5 \
+            @capacitor/haptics@6.0.3 \
+            @capacitor-community/text-to-speech@5.0.0
+      - name: Add Android platform
+        run: npx cap add android
+      - name: Generate Android icons
+        run: npx capacitor-assets generate --android
+      - name: Add Android permissions and TTS visibility
+        run: |
+          MANIFEST=android/app/src/main/AndroidManifest.xml
+          sed -i '/<application/i\    <uses-permission android:name="android.permission.VIBRATE" />\
+              <queries>\
+                  <intent>\
+                      <action android:name="android.intent.action.TTS_SERVICE" />\
+                  </intent>\
+              </queries>' "$MANIFEST"
+      - name: Sync Capacitor
+        run: npx cap sync android
+      - name: Build debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew --no-daemon --max-workers=2 --console=plain assembleDebug
+          cd ..
+          cp android/app/build/outputs/apk/debug/app-debug.apk Aurora.apk
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aurora-APK
+          path: Aurora.apk
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish APK release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: aurora-build-${{ github.run_number }}
+          name: Aurora build ${{ github.run_number }}
+          files: Aurora.apk
+          generate_release_notes: true
